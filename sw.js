@@ -1,6 +1,6 @@
 // Service worker: hyrja offline + skedarët e enkriptuar në cache.
 // Fotot ruhen VETËM të enkriptuara; deshifrohen këtu me çelësin e anëtarit (IndexedDB), pas login-it.
-const VERSION = 'g-mxwdgt4z';
+const VERSION = 'g-mxwdnyj3';
 const SHELL = `${VERSION}-shell`;
 const ENC = 'atlas-enc'; // i qëndrueshëm mes versioneve (skedarë të enkriptuar me emër hash)
 const MAX_ENC = 400;
