@@ -1,6 +1,6 @@
 // Service worker: hyrja offline + skedarët e enkriptuar në cache.
 // Fotot ruhen VETËM të enkriptuara; deshifrohen këtu me çelësin e anëtarit (IndexedDB), pas login-it.
-const VERSION = 'g-mxxaq3o7';
+const VERSION = 'g-mxxb2tv3';
 const SHELL = `${VERSION}-shell`;
 const ENC = 'atlas-enc'; // i qëndrueshëm mes versioneve (skedarë të enkriptuar me emër hash)
 const MAX_ENC = 400;
@@ -63,6 +63,23 @@ self.addEventListener('fetch', (e) => {
       try {
         const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
         return new Response(plain, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
+      } catch { return new Response('', { status: 403 }); }
+    })());
+    return;
+  }
+  // Dokumente private: /docs/<hash>.<pdf|jpg> -> /d/<hash>.bin (e enkriptuar) -> deshifrim
+  const dm = p.startsWith(BASE + 'docs/') && p.match(/\/docs\/([a-f0-9]{16})\.(pdf|jpg|png)$/);
+  if (dm) {
+    e.respondWith((async () => {
+      const key = await getKey();
+      if (!key) return new Response('', { status: 403 });
+      const r = await encFetch(new URL(`${BASE}d/${dm[1]}.bin`, location.origin).toString());
+      if (!r.ok) return new Response('', { status: 404 });
+      const buf = await r.arrayBuffer();
+      try {
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
+        const type = dm[2] === 'pdf' ? 'application/pdf' : dm[2] === 'png' ? 'image/png' : 'image/jpeg';
+        return new Response(plain, { headers: { 'Content-Type': type, 'Cache-Control': 'no-store' } });
       } catch { return new Response('', { status: 403 }); }
     })());
     return;
