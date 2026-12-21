@@ -1,6 +1,6 @@
 // Service worker: hyrja offline + skedarët e enkriptuar në cache.
 // Fotot ruhen VETËM të enkriptuara; deshifrohen këtu me çelësin e anëtarit (IndexedDB), pas login-it.
-const VERSION = 'g-mxwdnyj3';
+const VERSION = 'g-mxxaq3o7';
 const SHELL = `${VERSION}-shell`;
 const ENC = 'atlas-enc'; // i qëndrueshëm mes versioneve (skedarë të enkriptuar me emër hash)
 const MAX_ENC = 400;
@@ -88,4 +88,22 @@ self.addEventListener('message', (e) => {
       try { await encFetch(new URL(`${BASE}p/${m[1]}.bin`, location.origin).toString()); } catch { /* vazhdo */ }
     }
   })());
+});
+
+// Njoftimet push nga monitorimi (moti, turmat, kujtuesit)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Atlas', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Atlas', {
+    body: d.body || '', icon: BASE + 'icons/icon-192.png', badge: BASE + 'icons/icon-192.png',
+    tag: d.tag || undefined, data: { url: d.url || BASE },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || BASE;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    for (const c of cs) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });
